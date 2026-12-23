@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ماشین‌حساب ساده</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dbe3ee;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #0f766e;
+      --danger: #dc2626;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 16px;
+      font-family: Tahoma, "Vazirmatn", "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(180deg, #eef3ff 0%, var(--bg) 100%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 1.35rem;
+      color: #1e3a5f;
+      text-align: center;
+    }
+
+    .display-wrap {
+      background: #f8fafc;
+      border: 1px solid #cfd9e6;
+      border-radius: 14px;
+      padding: 14px 14px 10px;
+      margin-bottom: 16px;
+    }
+
+    .expression {
+      min-height: 24px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      text-align: left;
+      direction: ltr;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .display {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 8px 0 0;
+      margin: 0;
+      font-size: 2rem;
+      font-family: inherit;
+      color: var(--text);
+      text-align: left;
+      direction: ltr;
+      outline: none;
+    }
+
+    .display::placeholder {
+      color: #9ca3af;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      border: 1px solid #d7deea;
+      background: #f8fafc;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 16px 10px;
+      font-size: 1.2rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s, transform 0.04s, border-color 0.15s;
+      user-select: none;
+    }
+
+    button:hover {
+      background: #eef2f7;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.2);
+      outline-offset: 1px;
+    }
+
+    .op {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+      font-weight: 700;
+    }
+
+    .op:hover {
+      background: #dbeafe;
+    }
+
+    .action {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+      font-weight: 700;
+    }
+
+    .action:hover {
+      background: #fee2e2;
+    }
+
+    .util {
+      background: #f0fdfa;
+      color: #0f766e;
+      border-color: #99f6e4;
+      font-weight: 700;
+    }
+
+    .util:hover {
+      background: #ccfbf1;
+    }
+
+    .equals {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 700;
+      grid-column: span 2;
+    }
+
+    .equals:hover {
+      background: var(--primary-hover);
+    }
+
+    .zero {
+      grid-column: span 2;
+    }
+
+    .hint {
+      margin: 14px 2px 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 420px) {
+      .calculator { padding: 14px; }
+      button { padding: 14px 8px; font-size: 1.1rem; }
+      .display { font-size: 1.7rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="ماشین حساب">
+    <h1>ماشین‌حساب</h1>
+
+    <div class="display-wrap">
+      <div class="expression" id="expression" aria-live="polite"></div>
+      <input
+        id="display"
+        class="display"
+        type="text"
+        value="0"
+        inputmode="decimal"
+        aria-label="نمایشگر"
+        readonly
+      >
+    </div>
+
+    <div class="buttons">
+      <button type="button" class="action" data-action="clear" aria-label="پاک کردن همه">C</button>
+      <button type="button" class="action" data-action="backspace" aria-label="حذف آخرین رقم">⌫</button>
+      <button type="button" class="util" data-action="percent" aria-label="درصد">٪</button>
+      <button type="button" class="op" data-value="/" aria-label="تقسیم">÷</button>
+
+      <button type="button" data-value="7">۷</button>
+      <button type="button" data-value="8">۸</button>
+      <button type="button" data-value="9">۹</button>
+      <button type="button" class="op" data-value="*" aria-label="ضرب">×</button>
+
+      <button type="button" data-value="4">۴</button>
+      <button type="button" data-value="5">۵</button>
+      <button type="button" data-value="6">۶</button>
+      <button type="button" class="op" data-value="-" aria-label="منها">−</button>
+
+      <button type="button" data-value="1">۱</button>
+      <button type="button" data-value="2">۲</button>
+      <button type="button" data-value="3">۳</button>
+      <button type="button" class="op" data-value="+" aria-label="جمع">+</button>
+
+      <button type="button" class="util" data-action="sign" aria-label="تغییر علامت">+/−</button>
+      <button type="button" data-value="0">۰</button>
+      <button type="button" data-value="." aria-label="ممیز">.</button>
+      <button type="button" class="equals" data-action="equals" aria-label="مساوی">=</button>
+    </div>
+
+    <p class="hint">از صفحه‌کلید هم می‌توانید استفاده کنید (اعداد، + − * / ، Enter و Backspace).</p>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var displayEl = document.getElementById('display');
+      var expressionEl = document.getElementById('expression');
+      var buttons = document.querySelectorAll('button[data-value], button[data-action]');
+
+      var current = '0';
+      var previous = '';
+      var operator = '';
+      var justEvaluated = false;
+
+      function toPersianDigits(str) {
+        var map = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+        return String(str).replace(/[0-9]/g, function (d) { return map[d]; });
+      }
+
+      function formatDisplayValue(value) {
+        if (value === 'خطا') return value;
+        // نمایش اعداد با ارقام فارسی؛ علامت منفی و ممیز حفظ شود
+        var str = String(value);
+        var sign = '';
+        if (str.charAt(0) === '-') {
+          sign = '-';
+          str = str.slice(1);
+        }
+        var parts = str.split('.');
+        var intPart = parts[0];
+        var fracPart = parts.length > 1 ? parts[1] : null;
+
+        // جداکننده هزارگان
+        var withSep = '';
+        for (var i = 0; i < intPart.length; i++) {
+          var posFromEnd = intPart.length - i;
+          withSep += intPart[i];
+          if (posFromEnd > 1 && posFromEnd % 3 === 1) {
+            withSep += '٬';
+          }
+        }
+
+        var out = sign + toPersianDigits(withSep);
+        if (fracPart !== null) {
+          out += '.' + toPersianDigits(fracPart);
+        }
+        return out;
+      }
+
+      function operatorSymbol(op) {
+        switch (op) {
+          case '+': return '+';
+          case '-': return '−';
+          case '*': return '×';
+          case '/': return '÷';
+          default: return op;
+        }
+      }
+
+      function updateDisplay() {
+        displayEl.value = formatDisplayValue(current);
+        if (previous !== '' && operator !== '') {
+          expressionEl.textContent = toPersianDigits(previous) + ' ' + operatorSymbol(operator);
+        } else {
+          expressionEl.textContent = '';
+        }
+      }
+
+      function inputDigit(digit) {
+        if (current === 'خطا') {
+          current = digit;
+          justEvaluated = false;
+          updateDisplay();
+          return;
+        }
+        if (justEvaluated) {
+          current = digit;
+          justEvaluated = false;
+          updateDisplay();
+          return;
+        }
+        if (current === '0') {
+          current = digit;
+        } else if (current === '-0') {
+          current = '-' + digit;
+        } else {
+          // محدودیت طول برای جلوگیری از شلوغی نمایش
+          if (current.replace('-', '').replace('.', '').length >= 15) return;
+          current += digit;
+        }
+        updateDisplay();
+      }
+
+      function inputDot() {
+        if (current === 'خطا') {
+          current = '0.';
+          justEvaluated = false;
+          updateDisplay();
+          return;
+        }
+        if (justEvaluated) {
+          current = '0.';
+          justEvaluated = false;
+          updateDisplay();
+          return;
+        }
+        if (current.indexOf('.') === -1) {
+          current += '.';
+        }
+        updateDisplay();
+      }
+
+      function clearAll() {
+        current = '0';
+        previous = '';
+        operator = '';
+        justEvaluated = false;
+        updateDisplay();
+      }
+
+      function backspace() {
+        if (current === 'خطا') {
+          clearAll();
+          return;
+        }
+        if (justEvaluated) {
+          justEvaluated = false;
+        }
+        if (current.length <= 1 || (current.length === 2 && current.charAt(0) === '-')) {
+          current = '0';
+        } else {
+          current = current.slice(0, -1);
+          if (current === '-' || current === '') current = '0';
+        }
+        updateDisplay();
+      }
+
+      function toggleSign() {
+        if (current === 'خطا') return;
+        if (current === '0') return;
+        if (current.charAt(0) === '-') {
+          current = current.slice(1);
+        } else {
+          current = '-' + current;
+        }
+        updateDisplay();
+      }
+
+      function percent() {
+        if (current === 'خطا') return;
+        var num = parseFloat(current);
+        if (!isFinite(num)) return;
+        // اگر در وسط عملیات هستیم، درصد نسبت به عدد قبلی محاسبه شود (رفتار رایج ماشین‌حساب)
+        if (previous !== '' && operator !== '') {
+          var base = parseFloat(previous);
+          if (isFinite(base)) {
+            num = base * (num / 100);
+          } else {
+            num = num / 100;
+          }
+        } else {
+          num = num / 100;
+        }
+        current = trimResult(num);
+        updateDisplay();
+      }
+
+      function trimResult(num) {
+        if (!isFinite(num)) return 'خطا';
+        // گرد کردن خطاهای اعشاری شناور
+        var rounded = Math.round(num * 1000000000000) / 1000000000000;
+        var str = String(rounded);
+        // جلوگیری از نمایش نمایی برای اعداد معمولی
+        if (str.indexOf('e') !== -1) {
+          // برای اعداد خیلی بزرگ/کوچک همان نمایش نمایی قابل قبول است
+          return str;
+        }
+        return str;
+      }
+
+      function calculate(aStr, bStr, op) {
+        var a = parseFloat(aStr);
+        var b = parseFloat(bStr);
+        if (!isFinite(a) || !isFinite(b)) return 'خطا';
+        var result;
+        switch (op) {
+          case '+': result = a + b; break;
+          case '-': result = a - b; break;
+          case '*': result = a * b; break;
+          case '/':
+            if (b === 0) return 'خطا';
+            result = a / b;
+            break;
+          default: return 'خطا';
+        }
+        return trimResult(result);
+      }
+
+      function setOperator(nextOp) {
+        if (current === 'خطا') return;
+
+        if (operator !== '' && !justEvaluated) {
+          // اگر کاربر زنجیره‌ای عملگر زد، اول نتیجه قبلی حساب شود
+          var result = calculate(previous, current, operator);
+          current = String(result);
+          previous = (current === 'خطا') ? '' : current;
+          operator = (current === 'خطا') ? '' : nextOp;
+          justEvaluated = false;
+          updateDisplay();
+          return;
+        }
+
+        previous = current;
+        operator = nextOp;
+        justEvaluated = true; // تا عدد بعدی جایگزین شود
+        updateDisplay();
+      }
+
+      function evaluate() {
+        if (operator === '' || previous === '') return;
+        if (current === 'خطا') return;
+        var result = calculate(previous, current, operator);
+        expressionEl.textContent = toPersianDigits(previous) + ' ' + operatorSymbol(operator) + ' ' + toPersianDigits(current) + ' =';
+        current = String(result);
+        previous = '';
+        operator = '';
+        justEvaluated = true;
+        displayEl.value = formatDisplayValue(current);
+      }
+
+      function handleValue(value) {
+        if (value >= '0' && value <= '9') {
+          inputDigit(value);
+        } else if (value === '.') {
+          inputDot();
+        } else if (value === '+' || value === '-' || value === '*' || value === '/') {
+          setOperator(value);
+        }
+      }
+
+      function handleAction(action) {
+        switch (action) {
+          case 'clear': clearAll(); break;
+          case 'backspace': backspace(); break;
+          case 'percent': percent(); break;
+          case 'sign': toggleSign(); break;
+          case 'equals': evaluate(); break;
+        }
+      }
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var value = btn.getAttribute('data-value');
+          var action = btn.getAttribute('data-action');
+          if (value !== null) {
+            handleValue(value);
+          } else if (action !== null) {
+            handleAction(action);
+          }
+        });
+      });
+
+      // پشتیبانی از صفحه‌کلید
+      document.addEventListener('keydown', function (e) {
+        var key = e.key;
+
+        if (key >= '0' && key <= '9') {
+          e.preventDefault();
+          inputDigit(key);
+          return;
+        }
+        if (key === '.' || key === '٫') {
+          e.preventDefault();
+          inputDot();
+          return;
+        }
+        if (key === '+' || key === '-' || key === '*' || key === '/') {
+          e.preventDefault();
+          setOperator(key);
+          return;
+        }
+        if (key === 'Enter' || key === '=') {
+          e.preventDefault();
+          evaluate();
+          return;
+        }
+        if (key === 'Backspace') {
+          e.preventDefault();
+          backspace();
+          return;
+        }
+        if (key === 'Escape' || key === 'Delete') {
+          e.preventDefault();
+          clearAll();
+          return;
+        }
+        if (key === '%') {
+          e.preventDefault();
+          percent();
+          return;
+        }
+      });
+
+      updateDisplay();
+    })();
+  </script>
+</body>
+</html>
